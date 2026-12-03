@@ -1,0 +1,210 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{url}
+
+\newcommand{\bs}{\mathbf{s}}
+
+\begin{document}
+
+\title{Evolving Painterly Approximations of Photographs: A Coarse-to-Fine Genetic Algorithm with Target-Informed Stroke Initialisation}
+
+\titlerunning{Evolving Painterly Approximations of Photographs}
+
+\author{TE Matlokotsi}
+\authorrunning{TE Matlokotsi}
+\institute{University of Johannesburg, RSA\\
+\email{matlokotsi26@g.com}}
+
+\maketitle
+
+\begin{abstract}
+We study the problem of approximating a photograph with a limited vocabulary of translucent brush strokes, and present a genetic algorithm (GA) that solves it. A candidate is an ordered, variable-length list of strokes, painted in order and compared with the target by a multi-resolution, luma-weighted squared error. The GA combines tournament selection, a spatial crossover that recombines whole canvas regions, parametric and structural mutations, and elitism. Three ideas make the search tractable: (i) target-informed stroke creation, in which a Sobel edge-flow field and the local target colour seed new strokes; (ii) a coarse-to-fine layered schedule in which each stage evolves a small batch of progressively shorter strokes on top of a frozen rendering of the previous stages; and (iii) feedback-driven adaptation of the mutation parameters. In a controlled experiment of about 30{,}000 generations, target-informed initialisation reaches a plateau error of $0.065$ against $0.159$ for uninformed initialisation, a $2.4\times$ reduction.
+\keywords{Genetic algorithm \and Evolutionary art \and Stroke-based rendering \and Multi-resolution fitness \and Adaptive parameter control.}
+\end{abstract}
+
+%------------------------------------------------------------------
+\section{Literature Study}
+\label{sec:lit}
+%------------------------------------------------------------------
+
+Painters build a picture from a finite set of marks. Reproducing a given image with such marks is a classic problem in non-photorealistic rendering known as \emph{stroke-based rendering} \cite{hertzmann03}. Haeberli's \emph{Paint by Numbers} \cite{haeberli90} introduced building a painting from many placed strokes whose colour is sampled from a source image. Hertzmann \cite{hertzmann98} extended this with strokes that follow curves perpendicular to the image gradient and with layers painted by brushes of decreasing size, each layer correcting only where the canvas differs from a blurred target. These methods rely on hand-crafted, deterministic placement rules. An alternative is to treat the task as an \emph{optimisation problem}: define a quality measure and let a search procedure discover stroke configurations that score well. Evolutionary computation has been used to generate images since the early 1990s \cite{sims91}, and Alsing's evolution of the Mona Lisa from translucent polygons by hill climbing \cite{alsing08} is a well-known non-interactive precedent. Our work differs in using a population with a spatial crossover, painterly primitives, multi-resolution fitness and staged refinement.
+
+A genetic algorithm maintains a population of candidates and iterates evaluation, selection, recombination and mutation \cite{holland75,goldberg89}. Selection favours better individuals as parents; in tournament selection $k$ individuals are drawn at random and the best is returned, so $k$ is a single pressure parameter and only comparisons of fitness are used \cite{goldbergdeb91}. Crossover combines two parents, and its usefulness rests on the \emph{building-block hypothesis}: good solutions are assembled from small, high-quality partial solutions \cite{goldberg89}, which requires a genome layout in which such partial solutions are separable. Mutation perturbs offspring; for real-valued genes Gaussian mutation is standard, and its step size strongly affects behaviour \cite{rechenberg73,eibensmith15}. \emph{Elitism} copies the best individual unchanged into the next generation so that best-so-far fitness cannot deteriorate. Parameters may be deterministic, \emph{adaptive} (changed by feedback from the search, as in our controller) or self-adaptive \cite{eiben99}. Soft preferences can be handled by a \emph{penalty method} \cite{michalewicz96}.
+
+Finally, we use three image-processing tools: image pyramids that store an image at successively lower resolutions \cite{burt83}; the Sobel operator, which estimates the brightness gradient \cite{gonzalez18}; and luma $0.299R+0.587G+0.114B$, an approximation of perceived brightness. Pixel-wise MSE is cheap but not perceptually uniform; SSIM addresses this \cite{wang04}.
+
+%------------------------------------------------------------------
+\section{Problem Statement}
+\label{sec:problem}
+%------------------------------------------------------------------
+
+Let $T$ be a target image on a $W\times H$ pixel grid ($W=800$, $H=600$ in our experiments) with channels $c\in\{r,g,b\}$ scaled to $[0,1]$. A \emph{stroke} is a tuple
+\[
+g=(x,\,y,\,\theta,\,L,\,\kappa,\,\mathbf{c},\,\alpha,\,\sigma_s),
+\]
+with centre $(x,y)\in[0,W]\times[0,H]$, orientation $\theta$ (degrees), length $L\in[5,200]$ pixels, curvature $\kappa\in[-0.9,0.9]$, colour $\mathbf{c}\in[0,1]^3$, opacity $\alpha\in[0,0.4]$ and a texture seed $\sigma_s\in\mathbb{Z}$. A \emph{solution} is an ordered list $\bs=(g_1,\dots,g_n)$ with $n\ge n_{\min}=20$. Let $\rho(\bs)$ be the image produced by painting $g_1,\dots,g_n$ in order onto a base canvas $C_0$ with source-over blending. We seek
+\begin{equation}
+\bs^\star=\arg\min_{\bs}\; F(\bs;T,C_0),
+\end{equation}
+where $F$ is the multi-resolution error of Section~\ref{sec:fitness}; lower is better.
+
+The search space has the following properties:
+\begin{itemize}
+\item \emph{Mixed and structured:} nine numeric/colour genes per stroke, plus two genome-level properties no gene can express, the \emph{number} of strokes $n$ and their \emph{order}.
+\item \emph{Order-dependent:} $\rho$ is not invariant under permutation of $\bs$, because later strokes overpaint earlier ones.
+\item \emph{Non-differentiable in discrete directions:} $n$ and the order are discrete, and clamping and anti-aliasing make $\rho$ piecewise-defined.
+\item \emph{Spatially decomposable:} the error in a region depends almost entirely on the strokes that overlap it. This is the most important property for operator design.
+\item \emph{Heavily redundant:} many different $\bs$ give nearly the same image, so the landscape contains broad plateaus and many near-equivalent optima.
+\end{itemize}
+Together these properties rule out gradient-based methods on $\bs$ directly and motivate a population-based metaheuristic with operators that act on both values and genome shape.
+
+%------------------------------------------------------------------
+\section{Solution}
+\label{sec:solution}
+%------------------------------------------------------------------
+
+\subsection{Representation and rendering}
+\label{sec:repr}
+A \texttt{Population} holds \texttt{Individual}s, each an ordered list of strokes with a cached fitness. Only stroke parameters are evolved; the brush (20 bristles with small random variation) is a fixed tool shared by reference between all strokes. A stroke is a quadratic B\'ezier curve with endpoints $\mathbf{P}_{0,2}=(x,y)\mp\tfrac{L}{2}(\cos\phi,\sin\phi)$ and control point $\mathbf{P}_1=(x,y)+\kappa L\,(-\sin\phi,\cos\phi)$, where $\phi=\theta\pi/180$, so that $\kappa=0$ is straight and its sign selects the side of the bow.
+
+Two renderers realise the genotype-to-phenotype map. A \emph{detailed renderer} draws each bristle as 80 short segments with jitter and fading paint, seeded by the stroke's texture gene so that the texture is a deterministic function of the genome; it is used for display and for freezing stages. A cheap \emph{proxy renderer} draws each stroke as one thick anti-aliased curve (line width equal to the 22\,px brush footprint) onto a Java2D image. It has no dependency on the JavaFX thread and can therefore run concurrently, and it approximates the final appearance well enough to \emph{rank} candidates. In the first stage $C_0$ is a flat fill with the target's mean colour; in later stages it is the frozen rendering of all earlier stages.
+
+\subsection{Fitness function}
+\label{sec:fitness}
+A plain full-resolution MSE gives a weak signal about large-scale composition: a feature displaced by a few pixels has no overlap with its target and is penalised as if absent. At coarser resolutions the same feature still overlaps, so the error decreases smoothly as layout improves. We therefore sum the error over a pyramid. Let $T_\ell$ and $C_\ell$ be the target and candidate downsampled by $2^\ell$ with a box filter, $\ell=0,\dots,3$ ($800\times600$ down to $100\times75$), and let $\omega=(0.299,0.587,0.114)$ be the luma coefficients:
+\begin{equation}
+E_\ell(\bs)=\frac{1}{N_\ell}\sum_{p}\sum_{c\in\{r,g,b\}}\omega_c\big(T_{\ell,c}(p)-C_{\ell,c}(p)\big)^2,\qquad
+F(\bs)=\sum_{\ell=\ell_0}^{3}E_\ell(\bs),
+\end{equation}
+where $N_\ell$ is the number of pixels at level $\ell$ and $\ell_0$ is the finest level included. Since $\sum_c\omega_c=1$ and all differences lie in $[0,1]$, each $E_\ell\in[0,1]$. Dividing by $N_\ell$ makes each level a mean; without it the full-resolution level would outweigh the coarsest by $64\times$ merely because it has more pixels. Early stages use huge strokes for which fine-pixel error is the most expensive and weakest signal, so the finest levels are skipped ($\ell_0=2$ in stage~0, $1$ in stage~1, $0$ afterwards); fitness is therefore on a fixed scale only from generation 41, which is one reason we favour comparison-based selection. The target pyramid is computed once per run. The implementation also supports a region-of-interest weight and an optional soft painterly penalty \cite{michalewicz96}; both are switched off in all experiments reported here.
+
+\subsection{Evolutionary operators}
+\label{sec:operators}
+
+\paragraph{Stroke creation and target-informed initialisation.} One factory creates strokes for both the initial population and the structural ``add stroke'' mutation. Position is uniform over the canvas, length is uniform on the current stage's range, opacity is uniform on $[0.05,0.25]$ (low, so overlapping strokes mix like glazes and each stroke's effect on the error is small), curvature is $\mathcal{N}(0,0.08^2)$ and the seed is random. The two initialisation modes differ only in orientation and colour:
+\begin{description}
+\item[Random:] $\theta\sim U[0^\circ,360^\circ)$ and each colour channel $\sim U[0,1]$.
+\item[Target-informed:] $\theta$ is the target's local edge direction plus $\mathcal{N}(0,10^{2})$ degrees, and the colour is the target colour at $(x,y)$ plus $\mathcal{N}(0,0.05^2)$ noise per channel. The noise is essential, otherwise all strokes at a position would be identical.
+\end{description}
+
+\paragraph{Edge-flow field.} When the target is loaded, a greyscale image is computed with the luma formula and Sobel gradients $G_x=(c-a)+2(f-d)+(i-g)$, $G_y=(g-a)+2(h-b)+(i-c)$ are evaluated at every pixel, with $a,\dots,i$ the $3\times3$ neighbourhood in row-major order. The gradient points across an edge whereas a stroke should run along it, so the flow angle is $\theta_{\text{flow}}=\operatorname{atan2}(G_y,G_x)\cdot\tfrac{180}{\pi}+90^\circ$, stored in a lookup table for $O(1)$ queries, as in \cite{hertzmann98}.
+
+\paragraph{Selection.} Tournament selection with $k=3$ and replacement. For $N=20$ the best individual wins a tournament with probability $1-(19/20)^3\approx14.3\%$ against $5\%$ under uniform choice, so fitter individuals are favoured but diversity is preserved.
+
+\paragraph{Spatial crossover.} Stroke \emph{index} has no spatial meaning, so one-point crossover would join unrelated marks at unrelated places and mostly disrupt good partial solutions. We instead exploit spatial decomposability. Draw a random direction $\mathbf{n}=(\cos\varphi,\sin\varphi)$ and an offset $o$ uniform over the projection of the canvas corners on $\mathbf{n}$, so the dividing line crosses the canvas. The child receives copies of every stroke of parent~1 with $\langle(x,y),\mathbf{n}\rangle<o$, followed by every stroke of parent~2 with $\langle(x,y),\mathbf{n}\rangle\ge o$. Whole regions, the true building blocks of this problem, are thus recombined, and the variable-length genome absorbs the resulting change in size.
+
+\paragraph{Mutation.} Each stroke of a child is mutated with probability $\mu$; a mutated stroke receives exactly one of seven parametric operators chosen uniformly (position, angle, length, colour, opacity, curvature, seed). Angle and colour mutation \emph{re-anchor} to the target at the stroke's current position rather than drifting the old value, so a stroke does not need an undirected random walk to find its orientation or colour. With probability $\mu_s$ the individual also receives one of three structural operators: insert a stroke, delete a stroke (only if $n>20$) or swap the paint order of two strokes. All Gaussian step sizes are multiplied by a global scale $s$ that the controller adapts.
+
+\paragraph{Elitism and replacement.} The next generation is an unmodified copy of the best individual plus $N-1=19$ children produced by select--select--crossover--mutate (Algorithm~\ref{alg:gen}), so best-so-far fitness is non-increasing within a stage.
+
+\begin{algorithm}[!htb]
+\caption{One generation of the stage GA}
+\label{alg:gen}
+\begin{algorithmic}[1]
+\Require population $\mathcal{P}$ of size $N$, operators $\textsc{Select},\textsc{Cross},\textsc{Mutate}$, fitness $F$
+\State evaluate $F(\bs)$ for all $\bs\in\mathcal{P}$ \Comment{parallel}
+\State $\bs^{*}\leftarrow\arg\min_{\bs\in\mathcal{P}}F(\bs)$; $\mathcal{P}'\leftarrow\{\mathrm{copy}(\bs^{*})\}$ \Comment{elitism}
+\For{$j=1$ \textbf{to} $N-1$ \textbf{in parallel}}
+  \State $\bs_a\leftarrow\textsc{Select}(\mathcal{P})$; $\bs_b\leftarrow\textsc{Select}(\mathcal{P})$ \Comment{tournament, $k=3$}
+  \State $\mathbf{c}\leftarrow\textsc{Cross}(\bs_a,\bs_b)$ \Comment{spatial crossover}
+  \State $\textsc{Mutate}(\mathbf{c})$ \Comment{in place}
+  \State add $\mathbf{c}$ to $\mathcal{P}'$
+\EndFor
+\State $\mathcal{P}\leftarrow\mathcal{P}'$; evaluate $F$ for all $\bs\in\mathcal{P}$ \Comment{parallel}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Search control: stages and adaptation}
+\label{sec:control}
+\paragraph{Coarse-to-fine stages.} Instead of evolving thousands of strokes together, the run is a sequence of \emph{stages}. Stage $j$ evolves a fresh population of $N=20$ individuals, each with a small constant number of strokes, for $G=20$ generations. The best individual is then rendered in full detail and \emph{frozen} into the base canvas $C_0$ of stage $j+1$, so continuity is carried by pixels, not genomes. This keeps each sub-problem small and cheap regardless of how many strokes are on the canvas and mimics a painter blocking in large shapes before adding detail \cite{hertzmann98}; the price is that the process is greedy, since a frozen stage is never revisited. Stages $0$--$2$ use $100,150,200$ strokes with length ranges $[80,220]$, $[40,120]$ and $[15,60]$; thereafter the count stays at $200$ and both bounds are divided by $1.4$ per stage down to floors of $4$ (minimum) and $10$ (maximum). The value $G=20$ was reached empirically: with $G=8$, freshly created strokes had no time to be corrected by mutation before being frozen, and fitness regressed from stage to stage.
+
+\paragraph{Adaptive parameter control.} Once stroke lengths reach their floors, fixed mutation settings let the population settle. After every generation the controller computes the relative improvement $r_t=(F_{t-1}-F_t)/F_{t-1}$ and declares \emph{stagnation} if $r_t<0.002$. On stagnation the mutation rate, structural rate and step scale $(\mu,\mu_s,s)$ are multiplied by $1.4$, capped at $(0.30,0.25,1.4)$; otherwise they are multiplied by $0.85$ and floored at $(0.10,0.15,0.15)$. The first generation of each stage is excluded, since a fresh batch of strokes changes fitness for reasons unrelated to regression. The ceilings are deliberately modest: higher ones ($0.6/0.6/2.0$) let regressing fitness be read as stagnation, which raised the rates, inserted more uncorrected random strokes and regressed fitness further, a self-reinforcing spiral. This is adaptive control in the sense of \cite{eiben99}, akin to Rechenberg's $1/5$ rule \cite{rechenberg73} but driven by relative improvement rather than success rate.
+
+\paragraph{Implementation.} The system is written in Java~21, with JavaFX for the interface and detailed renderer and Java2D for fitness rendering. Fitness evaluation and child creation use parallel streams, with per-thread scratch images and pyramid buffers to avoid garbage-collector churn. Because threads share one random generator, runs are not bit-reproducible even with a fixed seed.
+
+%------------------------------------------------------------------
+\section{Graphs and Discussions}
+\label{sec:eval}
+%------------------------------------------------------------------
+
+\paragraph{Experiment.} We ask whether injecting image-derived knowledge (edge orientation and local colour) into stroke creation improves the approximation of a photograph compared with uninformed initialisation. Two runs, \emph{informed} and \emph{random}, were executed on one $800\times600$ photograph with identical settings (target, seed, stage schedule, $N=20$, $k=3$, spatial crossover, adaptive controller, no ROI mask, painterly penalty off). The only difference is the initialisation mode, which also governs the add-stroke mutation. The runs were advanced in lock-step for $29{,}865$ generations, logging best fitness per generation.
+
+\paragraph{Evolution of the paintings.} Figure~\ref{fig:evo} shows the live output of the application for two targets: a checkerboard painting (the target of the experiment above) and Leonardo's \emph{Mona Lisa}. In both cases the target-informed run (centre) reproduces the layout, colours and tonal structure of the target, whereas the random-initialisation run (right) is still covered with stray strokes of unrelated colour. This is reflected in the fitness values shown beneath each painting: $0.0656$ against $0.1671$ for the checkerboard, and $0.0068$ against $0.0270$ for the Mona Lisa.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/evo_checkerboard.png}\\[4pt]
+\includegraphics[width=\linewidth]{figures/evo_monalisa.png}
+\caption{Evolution of the painting from the application window. Left: target; centre: target-informed initialisation; right: random initialisation, with the best fitness (lower is better) beneath each painting. Top: checkerboard target. Bottom: \emph{Mona Lisa} target.}
+\label{fig:evo}
+\end{figure}
+
+\paragraph{Convergence.} Figure~\ref{fig:conv} shows the convergence curves and Table~\ref{tab:res} summarises stage-end fitness restricted to generations $\ge41$, where the fitness scale is fixed.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/convergence.pdf}
+\caption{Best fitness (lower is better) of the informed and random runs. (a) The first 400 generations; dotted lines mark the stage~0/1/2 boundaries, where the number of summed levels changes. (b) Generations 41--29{,}865 on a log axis.}
+\label{fig:conv}
+\end{figure}
+
+\begin{table}[!htb]
+\caption{Stage-end fitness of the two runs over generation windows (mean, standard deviation across stage ends, and minimum).}
+\label{tab:res}
+\centering
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Informed} & \multicolumn{3}{c}{Random}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Generations & mean & sd & min & mean & sd & min\\
+\midrule
+41--1{,}000 & 0.0960 & 0.0449 & 0.0636 & 0.1874 & 0.0395 & 0.1524\\
+1{,}001--10{,}000 & 0.0652 & 0.0026 & 0.0584 & 0.1590 & 0.0048 & 0.1479\\
+10{,}001--29{,}865 & 0.0649 & 0.0027 & 0.0580 & 0.1586 & 0.0038 & 0.1468\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Observations.}
+\begin{enumerate}
+\item \emph{Large, persistent gap.} After about $1{,}000$ generations the informed run plateaus near $0.065$ and the random run near $0.159$, a $2.4\times$ lower error; the best values recorded are $0.0580$ and $0.1468$. The gap does not close over the next $\approx29{,}000$ generations.
+\item \emph{Speed.} The informed run first reaches a stage-end fitness of $\le0.10$ at generation $300$, $\le0.08$ at $460$ and $\le0.07$ at $740$; the random run never reaches $0.10$.
+\item \emph{Elitism holds:} no within-stage increase of best fitness occurs in $29{,}865$ generations of either run.
+\item \emph{Fitness jumps at stage boundaries} (Fig.~\ref{fig:conv}a), because the number of summed levels changes in stages $0$--$2$ and every stage paints a fresh batch of strokes on the frozen base.
+\item \emph{Controller saturation.} Under the $0.2\%$ rule the informed run is classified as stagnating in $89\%$ of generations after generation $60$, against $42\%$ for the random run: on the plateau the informed run operates near its high-variation ceilings, while the random run is still finding larger gains.
+\end{enumerate}
+
+\paragraph{Discussion.} The result supports the hypothesis: informing the creation of strokes about the target accelerates convergence and leads to a much better plateau. A plausible, though untested, mechanism is that informed strokes start close to a useful orientation and colour, so fewer generations are needed to correct them before a stage freezes them, consistent with the empirical increase of $G$ from $8$ to $20$. Angle and colour \emph{mutation} re-anchor to the target in both modes, so the experiment isolates the effect of how strokes are \emph{born}, not of ``any target knowledge''. The plateau near $0.065$ indicates diminishing returns once strokes are small, plausibly due to greedy freezing, the restricted stroke vocabulary and the blind spots of RGB MSE.
+
+%------------------------------------------------------------------
+\section{Future Work}
+\label{sec:future}
+%------------------------------------------------------------------
+
+\begin{itemize}
+\item \textbf{Greedy staging.} Frozen strokes cannot be revised; a final global polishing stage would help, and structural insertion should draw lengths from the stage's range rather than a fixed $[20,120]$.
+\item \textbf{Proxy/detail mismatch.} The proxy curve is centred on $(x,y)$ and spans $\pm L/2$, whereas the detailed render starts at $(x,y)$ and extends roughly $0.68$--$1.13\,L$ forward; one geometry definition should be shared.
+\item \textbf{Evaluation cost.} The population is evaluated at both the start and end of a generation, and each pyramid level is filtered from the full image. Skipping already-evaluated individuals and using a cascaded Gaussian pyramid \cite{burt83} in flat arrays would help.
+\item \textbf{Metric and reproducibility.} RGB MSE could be replaced by a colour-space distance or SSIM \cite{wang04}; per-thread generators with derived seeds would restore determinism.
+\item \textbf{Broader evaluation.} Repeat the comparison over many images and seeds with a statistical test, and compare against hill climbing \cite{alsing08} and one-point crossover, which is implemented but not evaluated.
+\item \textbf{Tuning and termination.} Parameters were chosen empirically and need a sensitivity study; a run budget should replace the unreachable perfect-match stop.
+\end{itemize}
+
+%------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conc}
+%------------------------------------------------------------------
+
+We formulated stroke-based image approximation as a constrained, variable-length, order-dependent optimisation problem and solved it with a genetic algorithm tailored to its structure: an ordered stroke genome with a deterministic texture seed, a multi-resolution luma-weighted error, tournament selection, a spatial crossover that recombines whole regions, target-anchored mutations plus structural moves, elitism, coarse-to-fine staging with frozen backgrounds, and feedback-driven mutation control. In a run of about $30{,}000$ generations, informing stroke creation with the target's edge-flow field and colours reduced the plateau error by a factor of $2.4$ and reached good fitness far sooner. Although this is a single-target result, it shows that domain knowledge in initialisation and mutation, together with a staged search, makes evolutionary stroke-based rendering effective and tractable.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

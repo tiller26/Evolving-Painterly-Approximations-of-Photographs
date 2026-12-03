@@ -1,0 +1,117 @@
+\relax 
+\citation{hertzmann03}
+\citation{haeberli90,hertzmann98}
+\@writefile{toc}{\contentsline {title}{Evolving Painterly Approximations of Photographs: A Coarse-to-Fine Genetic Algorithm with Target-Informed Stroke Initialisation}{1}{}\protected@file@percent }
+\@writefile{toc}{\authcount {1}}
+\@writefile{toc}{\contentsline {author}{[Author Name]}{1}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{}\protected@file@percent }
+\citation{holland75,goldberg89,eibensmith15}
+\citation{sims91}
+\citation{holland75,goldberg89}
+\citation{eibensmith15}
+\citation{goldberg89}
+\citation{goldbergdeb91}
+\citation{rechenberg73,eibensmith15}
+\citation{eiben99}
+\citation{michalewicz96}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Background and Related Work}{2}{}\protected@file@percent }
+\newlabel{sec:background}{{2}{2}{}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Genetic algorithms}{2}{}\protected@file@percent }
+\citation{haeberli90}
+\citation{hertzmann98}
+\citation{hertzmann03}
+\citation{hertzmann98}
+\citation{sims91}
+\citation{alsing08}
+\citation{burt83}
+\citation{gonzalez18}
+\citation{wang04}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Selection, mutation and parameter control}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Stroke-based rendering and evolutionary art}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Image-processing background}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Problem Formulation}{3}{}\protected@file@percent }
+\newlabel{sec:problem}{{3}{3}{}{section.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Objective.}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Properties of the search space.}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Representation and Rendering}{4}{}\protected@file@percent }
+\newlabel{sec:repr}{{4}{4}{}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Data model}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}The brush}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Stroke geometry}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Two rendering paths}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Detailed renderer (display).}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Proxy renderer (fitness).}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Base canvas}{5}{}\protected@file@percent }
+\citation{wang04}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Fitness Function}{6}{}\protected@file@percent }
+\newlabel{sec:fitness}{{5}{6}{}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Multi-resolution error}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Region-of-interest weighting}{6}{}\protected@file@percent }
+\newlabel{sec:roi}{{5.2}{6}{}{subsection.5.2}{}}
+\citation{michalewicz96}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Painterly penalty}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Level skipping and comparability}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Cost}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Evolutionary Operators}{7}{}\protected@file@percent }
+\newlabel{sec:operators}{{6}{7}{}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Stroke creation and target-informed initialisation}{7}{}\protected@file@percent }
+\citation{hertzmann98}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}The edge-flow field}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Selection}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Spatial crossover}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.5}Mutation}{9}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Parametric mutation operators ($s$ is the global step-size scale).}}{9}{}\protected@file@percent }
+\newlabel{tab:mut}{{1}{9}{}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.6}Elitism and replacement}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Search Control: Stages and Adaptation}{9}{}\protected@file@percent }
+\newlabel{sec:control}{{7}{9}{}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Coarse-to-fine layered stages}{9}{}\protected@file@percent }
+\citation{hertzmann98}
+\@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces One generation of the stage GA}}{10}{}\protected@file@percent }
+\newlabel{alg:gen}{{1}{10}{}{algorithm.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Stage schedule. ``Levels'' is the number of pyramid levels summed in $F$.}}{10}{}\protected@file@percent }
+\newlabel{tab:sched}{{2}{10}{}{table.2}{}}
+\citation{eiben99}
+\citation{rechenberg73}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}Adaptive parameter control}{11}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Implementation}{11}{}\protected@file@percent }
+\newlabel{sec:impl}{{8}{11}{}{section.8}{}}
+\@writefile{toc}{\contentsline {paragraph}{Parallelism.}{11}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Renderers and buffers.}{11}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Best fitness (lower is better) of the informed and random runs. (a) The first 400 generations; dotted lines mark the stage~0/1/2 boundaries, where the number of summed levels changes. (b) Generations 41--29{,}865 on a log axis; thin lines are per-generation values, bold lines the value at the end of each stage.}}{12}{}\protected@file@percent }
+\newlabel{fig:conv}{{1}{12}{}{figure.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Interface.}{12}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Experimental Evaluation}{12}{}\protected@file@percent }
+\newlabel{sec:eval}{{9}{12}{}{section.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Research question and design}{12}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Results}{12}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Stage-end fitness of the two runs over generation windows (mean $\pm $ standard deviation across stage ends, and minimum).}}{13}{}\protected@file@percent }
+\newlabel{tab:res}{{3}{13}{}{table.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Observations.}{13}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Discussion}{13}{}\protected@file@percent }
+\citation{alsing08}
+\citation{burt83}
+\citation{wang04}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Threats to validity}{14}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Limitations and Future Work}{14}{}\protected@file@percent }
+\newlabel{sec:limits}{{10}{14}{}{section.10}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{14}{}\protected@file@percent }
+\newlabel{sec:conc}{{11}{14}{}{section.11}{}}
+\bibstyle{splncs04}
+\bibdata{references}
+\bibcite{alsing08}{1}
+\bibcite{burt83}{2}
+\bibcite{eiben99}{3}
+\bibcite{eibensmith15}{4}
+\bibcite{goldberg89}{5}
+\bibcite{goldbergdeb91}{6}
+\bibcite{gonzalez18}{7}
+\bibcite{haeberli90}{8}
+\bibcite{hertzmann98}{9}
+\bibcite{hertzmann03}{10}
+\bibcite{holland75}{11}
+\bibcite{michalewicz96}{12}
+\bibcite{rechenberg73}{13}
+\bibcite{sims91}{14}
+\bibcite{wang04}{15}
+\gdef \@abspage@last{15}

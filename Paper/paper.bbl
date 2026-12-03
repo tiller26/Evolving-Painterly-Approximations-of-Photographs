@@ -1,0 +1,68 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{alsing08}
+Alsing, R.: Genetic programming: Evolution of {M}ona {L}isa. Weblog post (2008)
+
+\bibitem{burt83}
+Burt, P.J., Adelson, E.H.: The {L}aplacian pyramid as a compact image code.
+  IEEE Transactions on Communications  \textbf{31}(4),  532--540 (1983)
+
+\bibitem{eiben99}
+Eiben, A.E., Hinterding, R., Michalewicz, Z.: Parameter control in evolutionary
+  algorithms. IEEE Transactions on Evolutionary Computation  \textbf{3}(2),
+  124--141 (1999)
+
+\bibitem{eibensmith15}
+Eiben, A.E., Smith, J.E.: Introduction to Evolutionary Computing. Springer,
+  Berlin, Heidelberg, 2nd edn. (2015)
+
+\bibitem{goldberg89}
+Goldberg, D.E.: Genetic Algorithms in Search, Optimization and Machine
+  Learning. Addison-Wesley, Reading, MA (1989)
+
+\bibitem{goldbergdeb91}
+Goldberg, D.E., Deb, K.: A comparative analysis of selection schemes used in
+  genetic algorithms. In: Rawlins, G.J.E. (ed.) Foundations of Genetic
+  Algorithms, vol.~1, pp. 69--93. Morgan Kaufmann (1991)
+
+\bibitem{gonzalez18}
+Gonzalez, R.C., Woods, R.E.: Digital Image Processing. Pearson, New York, 4th
+  edn. (2018)
+
+\bibitem{haeberli90}
+Haeberli, P.: Paint by numbers: Abstract image representations. In: Proceedings
+  of SIGGRAPH '90. pp. 207--214. ACM (1990)
+
+\bibitem{hertzmann98}
+Hertzmann, A.: Painterly rendering with curved brush strokes of multiple sizes.
+  In: Proceedings of SIGGRAPH '98. pp. 453--460. ACM (1998)
+
+\bibitem{hertzmann03}
+Hertzmann, A.: A survey of stroke-based rendering. IEEE Computer Graphics and
+  Applications  \textbf{23}(4),  70--81 (2003)
+
+\bibitem{holland75}
+Holland, J.H.: Adaptation in Natural and Artificial Systems. University of
+  Michigan Press, Ann Arbor (1975)
+
+\bibitem{michalewicz96}
+Michalewicz, Z.: Genetic Algorithms + Data Structures = Evolution Programs.
+  Springer, Berlin, Heidelberg, 3rd edn. (1996)
+
+\bibitem{rechenberg73}
+Rechenberg, I.: Evolutionsstrategie: Optimierung technischer Systeme nach
+  Prinzipien der biologischen Evolution. Frommann-Holzboog, Stuttgart (1973)
+
+\bibitem{sims91}
+Sims, K.: Artificial evolution for computer graphics. In: Proceedings of
+  SIGGRAPH '91. pp. 319--328. ACM (1991)
+
+\bibitem{wang04}
+Wang, Z., Bovik, A.C., Sheikh, H.R., Simoncelli, E.P.: Image quality
+  assessment: From error visibility to structural similarity. IEEE Transactions
+  on Image Processing  \textbf{13}(4),  600--612 (2004)
+
+\end{thebibliography}
